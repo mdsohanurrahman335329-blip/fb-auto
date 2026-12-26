@@ -9,7 +9,7 @@ from google.genai import types
 
 
 def _clean_title(text: str) -> str:
-    value = text.strip().strip("`'\\"“”‘’")
+    value = text.strip().strip('`\"“”‘’')
     value = re.sub(r"^title\s*:\s*", "", value, flags=re.IGNORECASE)
     value = re.sub(r"^\s*[\"'“”‘’]|[\"'“”‘’]\s*$", "", value).strip()
     value = re.sub(r"\s+", " ", value)
