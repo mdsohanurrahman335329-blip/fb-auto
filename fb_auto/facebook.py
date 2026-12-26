@@ -9,7 +9,7 @@ class FacebookPublisher:
     def __init__(self, page_id: str, page_token: str, api_version: str):
         self.page_id = page_id
         self.page_token = page_token
-        self.base_url = f"https://graph.facebook.com/{api_version}/{page_id}/videos"
+        self.base_url = f"https://graph-video.facebook.com/{api_version}/{page_id}/videos"
 
     def _post(self, data: dict, files: dict | None = None) -> dict:
         payload = {**data, "access_token": self.page_token}
