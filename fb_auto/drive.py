@@ -1,7 +1,5 @@
 from __future__ import annotations
 
-import io
-import json
 import os
 from pathlib import Path
 
@@ -48,17 +46,28 @@ class DriveStore:
             f"'{self.folder_id}' in parents and trashed=false "
             "and mimeType contains 'video/'"
         )
-        response = self.api.files().list(
-            q=query,
-            pageSize=min(max(limit, 1), 100),
-            orderBy="createdTime",
-            fields="files(id,name,mimeType,size,createdTime,appProperties)",
-        ).execute()
-        return [
-            item for item in response.get("files", [])
-            if (item.get("appProperties") or {}).get("fb_auto_status")
-            not in {"published", "uploading", "review_required"}
-        ]
+        selected: list[dict] = []
+        page_token = None
+        while len(selected) < limit:
+            response = self.api.files().list(
+                q=query,
+                pageSize=100,
+                pageToken=page_token,
+                orderBy="createdTime",
+                fields="nextPageToken,files(id,name,mimeType,size,createdTime,appProperties)",
+                supportsAllDrives=True,
+                includeItemsFromAllDrives=True,
+            ).execute()
+            for item in response.get("files", []):
+                status = (item.get("appProperties") or {}).get("fb_auto_status")
+                if status not in {"published", "uploading", "review_required"}:
+                    selected.append(item)
+                    if len(selected) >= limit:
+                        break
+            page_token = response.get("nextPageToken")
+            if not page_token:
+                break
+        return selected
 
     def download(self, file_id: str, name: str, destination: Path) -> Path:
         safe_name = Path(name).name
