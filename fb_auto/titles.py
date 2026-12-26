@@ -10,10 +10,10 @@ from google.genai import types
 
 def _clean_title(text: str) -> str:
     value = text.strip().strip("`'\\"“”‘’")
-    value = re.sub(r"^title\\s*:\\s*", "", value, flags=re.IGNORECASE)
-    value = re.sub(r"^\\s*[\"'“”‘’]|[\"'“”‘’]\\s*$", "", value).strip()
-    value = re.sub(r"\\s+", " ", value)
-    if not value or len(value) > 100 or "\\n" in value:
+    value = re.sub(r"^title\s*:\s*", "", value, flags=re.IGNORECASE)
+    value = re.sub(r"^\s*[\"'“”‘’]|[\"'“”‘’]\s*$", "", value).strip()
+    value = re.sub(r"\s+", " ", value)
+    if not value or len(value) > 100 or "\n" in value:
         raise ValueError("AI did not return one valid title (maximum 100 characters)")
     return value
 
@@ -26,7 +26,6 @@ class GeminiTitleGenerator:
     def generate(self, video_path: Path) -> str:
         uploaded = self.client.files.upload(file=str(video_path))
         try:
-            # Wait for Gemini to finish processing the uploaded video.
             for _ in range(60):
                 state = getattr(uploaded, "state", None)
                 state_name = getattr(state, "name", str(state)).upper()
@@ -36,6 +35,8 @@ class GeminiTitleGenerator:
                     raise RuntimeError("Gemini could not process this video")
                 time.sleep(5)
                 uploaded = self.client.files.get(name=uploaded.name)
+            else:
+                raise TimeoutError("Gemini video processing did not finish within five minutes")
 
             prompt = (
                 "Watch and understand this entire video, including its spoken language and audio. "
